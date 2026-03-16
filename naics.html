@@ -1,0 +1,1439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NAICS Industry Lookup — AI Workforce Risk</title>
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg: #0a0a0f;
+  --bg2: #12121a;
+  --bg3: #1a1a28;
+  --fg: #e0e0e8;
+  --fg2: #888894;
+  --accent: #5b8def;
+  --border: rgba(255,255,255,0.08);
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+}
+
+#wrapper {
+  max-width: 1200px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 20px 28px 80px;
+}
+
+/* ── Header ─────────────────────────────────────────────────────── */
+
+.header {
+  margin-bottom: 24px;
+}
+.header h1 {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.header h1 a {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--fg2);
+  text-decoration: none;
+}
+.header h1 a:hover { text-decoration: underline; }
+.header p {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--fg2);
+  margin-bottom: 8px;
+}
+.header p b { color: var(--fg); font-weight: 600; }
+.header a { color: var(--fg2); }
+.header strong, .header b { color: var(--fg); font-weight: 600; }
+.header details { margin: 10px 0; }
+.header summary {
+  font-size: 14px;
+  color: var(--fg2);
+  cursor: pointer;
+  user-select: none;
+}
+.header summary:hover { color: var(--fg); }
+
+.stats-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px 28px;
+  align-items: flex-start;
+  margin: 16px 0 8px;
+}
+.stat-section { display: flex; flex-direction: column; gap: 5px; }
+.stat-section h3 {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--fg2);
+}
+.stat-big {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.stat-label {
+  font-size: 11px;
+  color: var(--fg2);
+}
+.tier-bar { display: flex; flex-direction: column; gap: 3px; }
+.tier-row { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.tier-color { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+.tier-name { flex: 1; color: var(--fg2); white-space: nowrap; }
+.tier-count { text-align: right; white-space: nowrap; }
+.tier-pct { text-align: right; width: 30px; color: var(--fg2); font-size: 11px; }
+
+/* ── Search ─────────────────────────────────────────────────────── */
+
+.search-container {
+  position: relative;
+  margin-bottom: 24px;
+}
+#searchInput {
+  width: 100%;
+  padding: 14px 18px;
+  font-size: 16px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--fg);
+  outline: none;
+  transition: border-color 0.15s;
+}
+#searchInput:focus {
+  border-color: var(--accent);
+}
+#searchInput::placeholder {
+  color: var(--fg2);
+}
+.autocomplete {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-top: none;
+  border-radius: 0 0 8px 8px;
+  max-height: 320px;
+  overflow-y: auto;
+  z-index: 10;
+  display: none;
+}
+.autocomplete.visible { display: block; }
+.ac-item {
+  padding: 10px 18px;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+  border-bottom: 1px solid rgba(255,255,255,0.03);
+}
+.ac-item:hover, .ac-item.selected {
+  background: rgba(255,255,255,0.05);
+}
+.ac-code {
+  color: var(--accent);
+  font-family: 'SF Mono', 'Menlo', 'Consolas', monospace;
+  font-size: 13px;
+  flex-shrink: 0;
+  margin-left: 12px;
+}
+.ac-title { color: var(--fg); }
+
+/* ── Compare bar ────────────────────────────────────────────────── */
+
+.compare-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  min-height: 36px;
+}
+.compare-bar .label {
+  font-size: 12px;
+  color: var(--fg2);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+}
+.compare-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 13px;
+  color: var(--fg);
+}
+.compare-chip .remove {
+  cursor: pointer;
+  color: var(--fg2);
+  font-size: 16px;
+  line-height: 1;
+}
+.compare-chip .remove:hover { color: #ff6b6b; }
+
+/* ── Industry card ──────────────────────────────────────────────── */
+
+.cards-container {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.cards-container.compare-mode {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+.cards-container.compare-mode .industry-card {
+  flex: 1 1 340px;
+  min-width: 320px;
+}
+
+.industry-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+}
+
+.card-breadcrumb {
+  font-size: 12px;
+  color: var(--fg2);
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.card-breadcrumb span { cursor: pointer; }
+.card-breadcrumb span:hover { color: var(--fg); }
+.card-breadcrumb .sep { color: rgba(255,255,255,0.2); }
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 16px;
+  gap: 12px;
+}
+.card-title {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.card-naics {
+  font-family: 'SF Mono', 'Menlo', 'Consolas', monospace;
+  font-size: 14px;
+  color: var(--accent);
+  flex-shrink: 0;
+  padding: 4px 10px;
+  background: rgba(91,141,239,0.1);
+  border-radius: 4px;
+}
+
+.quality-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 3px;
+  margin-left: 8px;
+}
+.quality-badge.direct {
+  background: rgba(46,204,113,0.12);
+  color: #2ecc71;
+}
+.quality-badge.estimated {
+  background: rgba(241,196,15,0.12);
+  color: #f1c40f;
+}
+.quality-badge.low {
+  background: rgba(231,76,60,0.12);
+  color: #e74c3c;
+}
+
+/* ── Risk rating badge ──────────────────────────────────────────── */
+
+.risk-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+.risk-badge.red {
+  background: rgba(231,76,60,0.15);
+  color: #e74c3c;
+  border: 1px solid rgba(231,76,60,0.3);
+}
+.risk-badge.amber {
+  background: rgba(241,196,15,0.12);
+  color: #f1c40f;
+  border: 1px solid rgba(241,196,15,0.25);
+}
+.risk-badge.green {
+  background: rgba(46,204,113,0.12);
+  color: #2ecc71;
+  border: 1px solid rgba(46,204,113,0.25);
+}
+.risk-badge .dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.risk-badge.red .dot { background: #e74c3c; }
+.risk-badge.amber .dot { background: #f1c40f; }
+.risk-badge.green .dot { background: #2ecc71; }
+
+/* ── Risk details section ───────────────────────────────────────── */
+
+.risk-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.risk-detail-card {
+  flex: 1 1 200px;
+  background: rgba(255,255,255,0.02);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px;
+}
+.risk-detail-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--fg2);
+  margin-bottom: 6px;
+}
+.risk-detail-value {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.risk-detail-sub {
+  font-size: 11px;
+  color: var(--fg2);
+  margin-top: 2px;
+}
+
+/* ── Risk factors / mitigants ───────────────────────────────────── */
+
+.risk-list {
+  margin-bottom: 16px;
+}
+.risk-list-header {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.risk-list-header.risks { color: #e74c3c; }
+.risk-list-header.mitigants { color: #2ecc71; }
+.risk-list ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.risk-list li {
+  font-size: 13px;
+  line-height: 1.5;
+  padding: 6px 10px;
+  border-radius: 4px;
+}
+.risk-list.risks li {
+  background: rgba(231,76,60,0.06);
+  border-left: 2px solid rgba(231,76,60,0.4);
+  color: var(--fg);
+}
+.risk-list.mitigants li {
+  background: rgba(46,204,113,0.06);
+  border-left: 2px solid rgba(46,204,113,0.4);
+  color: var(--fg);
+}
+
+/* ── Narrative ──────────────────────────────────────────────────── */
+
+.narrative {
+  background: rgba(91,141,239,0.06);
+  border-left: 3px solid var(--accent);
+  padding: 14px 18px;
+  margin-bottom: 20px;
+  border-radius: 0 6px 6px 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--fg);
+}
+.narrative-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+
+/* ── Metrics row ────────────────────────────────────────────────── */
+
+.metrics-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  margin-bottom: 20px;
+}
+.metric-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 100px;
+}
+.metric-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--fg2);
+}
+.metric-value {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.metric-sub {
+  font-size: 11px;
+  color: var(--fg2);
+}
+
+.exposure-bar {
+  height: 6px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 3px;
+  margin-top: 4px;
+  width: 100px;
+  overflow: hidden;
+}
+.exposure-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.3s;
+}
+
+/* ── Treemap ────────────────────────────────────────────────────── */
+
+.section-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--fg2);
+  margin-bottom: 8px;
+}
+
+.mini-treemap-container {
+  margin-bottom: 20px;
+}
+.mini-treemap {
+  position: relative;
+  width: 100%;
+  height: 180px;
+  background: rgba(0,0,0,0.2);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.tm-tile {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 4px 6px;
+  overflow: hidden;
+  cursor: default;
+  border-radius: 2px;
+  transition: opacity 0.1s;
+}
+.tm-tile:hover { opacity: 0.85; }
+.tm-title {
+  font-size: 10px;
+  font-weight: 500;
+  color: rgba(255,255,255,0.9);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tm-sub {
+  font-size: 9px;
+  color: rgba(255,255,255,0.55);
+}
+
+/* ── Education bar ──────────────────────────────────────────────── */
+
+.edu-bar-container {
+  margin-bottom: 20px;
+}
+.edu-stacked {
+  display: flex;
+  height: 20px;
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+.edu-segment {
+  height: 100%;
+  position: relative;
+  min-width: 2px;
+  transition: width 0.3s;
+}
+.edu-segment:hover { opacity: 0.8; }
+.edu-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 11px;
+  color: var(--fg2);
+}
+.edu-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.edu-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+/* ── Occupations table ──────────────────────────────────────────── */
+
+.occ-table-container {
+  margin-bottom: 12px;
+}
+.occ-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.occ-table th {
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--fg2);
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+.occ-table th:hover { color: var(--fg); }
+.occ-table th.sorted::after {
+  content: " \u25B4";
+}
+.occ-table th.sorted.desc::after {
+  content: " \u25BE";
+}
+.occ-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid rgba(255,255,255,0.03);
+  white-space: nowrap;
+}
+.occ-table tr:hover td {
+  background: rgba(255,255,255,0.02);
+}
+.occ-table .num { text-align: right; }
+
+/* ── Pin button ─────────────────────────────────────────────────── */
+
+.pin-btn {
+  padding: 5px 12px;
+  font-size: 12px;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--fg2);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.pin-btn:hover {
+  background: rgba(255,255,255,0.04);
+  color: var(--fg);
+}
+.pin-btn.pinned {
+  background: rgba(91,141,239,0.15);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* ── Empty state ────────────────────────────────────────────────── */
+
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--fg2);
+}
+.empty-state h2 {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--fg);
+  margin-bottom: 8px;
+}
+.empty-state p {
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* ── Tooltip ────────────────────────────────────────────────────── */
+
+#tmTooltip {
+  position: fixed;
+  pointer-events: none;
+  background: var(--bg2);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 1.4;
+  max-width: 280px;
+  opacity: 0;
+  transition: opacity 0.1s;
+  z-index: 20;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.6);
+}
+#tmTooltip.visible { opacity: 1; }
+
+/* ── Loading ────────────────────────────────────────────────────── */
+
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 60px;
+  color: var(--fg2);
+  font-size: 15px;
+}
+
+/* ── Info tooltips ─────────────────────────────────────────────── */
+
+.info-tip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--fg2);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 50%;
+  cursor: help;
+  vertical-align: middle;
+  margin-left: 4px;
+  flex-shrink: 0;
+  line-height: 1;
+}
+.info-tip:hover {
+  color: var(--fg);
+  border-color: rgba(255,255,255,0.3);
+}
+.info-tip .info-text {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--bg2);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--fg);
+  width: 280px;
+  z-index: 30;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  pointer-events: none;
+  text-align: left;
+}
+.info-tip:hover .info-text,
+.info-tip.active .info-text {
+  display: block;
+}
+/* Close any open info-tip when clicking elsewhere */
+</style>
+</head>
+<body>
+
+<div id="wrapper">
+  <div class="header">
+    <h1>NAICS Industry AI Risk Lookup <a href="index.html">Occupation Treemap</a></h1>
+    <p>This tool maps <b>AI workforce disruption risk</b> to <b>NAICS industry codes</b> for credit lending decisions. It answers: <b>"How exposed is a borrower in this sector to AI-driven workforce disruption over a typical 3&ndash;7 year loan term?"</b> Search by NAICS code or industry name to see risk ratings, LLM-generated lending risk narratives, disruption timelines, and detailed occupation breakdowns.</p>
+    <p><b>Data sources:</b> Built on <a href="https://www.bls.gov/ooh/">BLS Occupational Outlook Handbook</a> data covering <b id="statOccupations">342</b> occupations and the <a href="https://www.bls.gov/emp/tables/industry-occupation-matrix-industry.htm">BLS Industry-Occupation Employment Matrix</a> which cross-tabulates occupations across <b id="statIndustries">355</b> NAICS industries with employment counts. AI exposure scores for each occupation are LLM-generated estimates (0&ndash;10 scale) of how much current digital AI will reshape each role.</p>
+    <p><b>How it works:</b> Each industry's workforce is decomposed into its constituent occupations using BLS employment counts. Occupation-level metrics (AI exposure, median pay, BLS outlook, education) are then <b>employment-weighted</b> to produce industry-level aggregates. A separate LLM pass generates a credit-risk-focused narrative for each industry, assessing what AI disruption means for a borrower operating in that sector. Risk ratings (Red / Amber / Green) are computed from a composite score factoring in weighted exposure, concentration in high-exposure roles, BLS outlook, and workforce breadth.</p>
+    <p><b>Caveats:</b> AI exposure scores are rough LLM estimates, not rigorous economic predictions. A high score does not mean the industry will collapse &mdash; it means the workforce faces significant restructuring. Software publishers score 8+/10 because AI is transforming knowledge work, but demand for software may <em>grow</em> as developers become more productive. Scores do not account for demand elasticity, regulatory barriers, capital intensity, or competitive dynamics. The risk rating is a starting point for due diligence, not a lending decision.</p>
+
+    <div class="stats-row" id="statsRow"></div>
+
+    <details>
+      <summary>View methodology &amp; data pipeline details</summary>
+      <div style="margin-top:12px;background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.06);border-radius:8px;padding:16px 20px;font-size:13px;line-height:1.7;color:var(--fg2);max-height:500px;overflow-y:auto;">
+        <p style="color:var(--fg);font-weight:600;margin-bottom:8px;">Worked Example &mdash; How It All Fits Together</p>
+        <p>Suppose a borrower operating under <b style="color:var(--fg);">NAICS 238200 (Building Equipment Contractors)</b> requests a loan. Here's how the tool assesses their AI workforce disruption risk:</p>
+        <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:6px;padding:12px 16px;margin:10px 0;">
+          <p style="margin-bottom:6px;"><b style="color:var(--fg);">Step 1 &mdash; Who works in this industry?</b> The BLS Employment Matrix tells us this industry employs ~1.86M workers across 91 occupations. The top three: <span style="color:var(--fg);">Electricians (29.7%)</span>, <span style="color:var(--fg);">Plumbers &amp; Pipefitters (18.5%)</span>, and <span style="color:var(--fg);">HVAC Technicians (16.3%)</span>.</p>
+          <p style="margin-bottom:6px;"><b style="color:var(--fg);">Step 2 &mdash; How AI-exposed are those workers?</b> Each occupation has an LLM-scored AI exposure rating. Electricians score 2/10, Plumbers score 2/10, HVAC Techs score 2/10 &mdash; all physical, on-site roles that AI cannot easily automate. General Office Clerks (4.8% of workforce) score 9/10 but are a small share.</p>
+          <p style="margin-bottom:6px;"><b style="color:var(--fg);">Step 3 &mdash; What's the industry-level score?</b> We compute an employment-weighted average: (29.7%&times;2 + 18.5%&times;2 + 16.3%&times;2 + 4.8%&times;9 + ...) = <span style="color:#2ecc71;">3.5/10</span>. The workforce is overwhelmingly physical/manual, so AI exposure is low.</p>
+          <p style="margin-bottom:6px;"><b style="color:var(--fg);">Step 4 &mdash; Risk rating?</b> Composite score: (3.5&times;3) - (5.5&times;0.5) + (0&times;0.3) + (21.2&times;0.2) = <span style="color:#2ecc71;">11.9 &rarr; Green</span>. Only 21% of the workforce is in high-exposure roles, and the top-3 exposed occupations have 0% combined share. BLS projects +5.5% growth. Result: <span style="color:#2ecc71;font-weight:600;">Green &mdash; Low disruption risk</span>.</p>
+          <p><b style="color:var(--fg);">Bottom line:</b> A borrower in this sector relies on skilled tradespeople whose physical, on-site work is resilient to AI. AI may help their back-office (scheduling, estimating), but the core service delivery is safe. Low risk for the loan term.</p>
+        </div>
+        <p style="margin-top:10px;">Now contrast with <b style="color:var(--fg);">NAICS 513200 (Software Publishers)</b>:</p>
+        <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:6px;padding:12px 16px;margin:10px 0;">
+          <p style="margin-bottom:6px;">Top occupations: <span style="color:var(--fg);">Computer Programmers (37.9%, exposure 9/10)</span>, <span style="color:var(--fg);">IT Managers (6.3%, exposure 7/10)</span>, <span style="color:var(--fg);">Computer Support (6.1%, exposure 8/10)</span>. Nearly the entire workforce does digital knowledge work.</p>
+          <p style="margin-bottom:6px;">Weighted AI exposure: <span style="color:#e74c3c;">8.2/10</span>. High-exposure workforce: <span style="color:#e74c3c;">98.8%</span>. Top-3 high-exposure share: 50.3%. BLS outlook: only +1.3%.</p>
+          <p>Composite score: <span style="color:#e74c3c;">58.8 &rarr; Red</span>. The borrower's core value proposition (writing software) is directly in the path of AI automation. Competitors using AI can replicate development at lower cost. Timeline: <span style="color:#e74c3c;">Near-term (1&ndash;2 years)</span>. This requires careful due diligence on how the borrower is adapting.</p>
+        </div>
+
+        <p style="color:var(--fg);font-weight:600;margin-bottom:8px;margin-top:20px;">Data Pipeline</p>
+        <p>This dashboard is the output of a multi-step data pipeline that scrapes and structures BLS Occupational Outlook Handbook data for 342 occupations, then maps them to NAICS industries.</p>
+        <ol style="margin:10px 0 10px 20px;">
+          <li><b style="color:var(--fg);">Occupation data</b> &mdash; BLS OOH pages are scraped and parsed into structured data (employment, pay, outlook, education). Each occupation is then sent to an LLM to score AI exposure (0&ndash;10).</li>
+          <li><b style="color:var(--fg);">Industry-Occupation Matrix</b> &mdash; The BLS National Employment Matrix (~52K rows) cross-tabulates 832 SOC occupation codes across 355 NAICS industry codes with employment counts.</li>
+          <li><b style="color:var(--fg);">SOC reconciliation</b> &mdash; BLS OOH uses ~290 occupation groups while the matrix uses 832 detailed SOC codes. A 4-tier matching strategy reconciles them: exact match &rarr; group-level match &rarr; prefix match &rarr; minor-group match. This achieves ~72% coverage of matrix SOC codes.</li>
+          <li><b style="color:var(--fg);">Industry aggregation</b> &mdash; Employment-weighted averages are computed for each industry: <code>weighted_metric = &Sigma;(metric<sub>i</sub> &times; employment<sub>i</sub>) / &Sigma;(employment<sub>i</sub>)</code>. Education mix is the percentage of the workforce at each education level.</li>
+          <li><b style="color:var(--fg);">Risk scoring</b> &mdash; A composite risk score combines: weighted AI exposure (&times;3 weight), BLS outlook adjustment, top-3 high-exposure occupation concentration (&times;0.3), and overall high-exposure workforce share (&times;0.2). Industries are then bucketed: <span style="color:#e74c3c;">Red</span> (&ge;25), <span style="color:#f1c40f;">Amber</span> (&ge;15), <span style="color:#2ecc71;">Green</span> (&lt;15).</li>
+          <li><b style="color:var(--fg);">LLM narratives</b> &mdash; Each industry's occupation mix, weighted metrics, and education profile are sent to an LLM with a credit-risk-focused prompt. The LLM generates a 2&ndash;3 sentence assessment of what AI workforce disruption means for a borrower in that sector.</li>
+        </ol>
+        <p style="color:var(--fg);font-weight:600;margin-bottom:8px;margin-top:16px;">Risk Rating Methodology</p>
+        <p>The risk rating is a composite of four factors:</p>
+        <ul style="margin:8px 0 8px 20px;">
+          <li><b style="color:var(--fg);">Weighted AI Exposure</b> (&times;3) &mdash; the employment-weighted average AI exposure score for the industry. Higher = more of the workforce is in AI-vulnerable roles.</li>
+          <li><b style="color:var(--fg);">BLS Outlook Adjustment</b> (&times;-0.5) &mdash; industries with declining workforce outlook get penalized; growing industries get a small offset.</li>
+          <li><b style="color:var(--fg);">Concentration Risk</b> (&times;0.3) &mdash; the combined employment share of the top 3 highest-exposure occupations. High concentration in a few vulnerable roles amplifies risk.</li>
+          <li><b style="color:var(--fg);">Breadth of Exposure</b> (&times;0.2) &mdash; the percentage of the total workforce in roles scoring 7+/10 on AI exposure.</li>
+        </ul>
+        <p style="color:var(--fg);font-weight:600;margin-bottom:8px;margin-top:16px;">Disruption Timeline</p>
+        <ul style="margin:8px 0 8px 20px;">
+          <li><b style="color:var(--fg);">Near-term (1&ndash;2 years)</b> &mdash; weighted exposure &ge; 8. Core operations are predominantly digital knowledge work already being transformed by AI.</li>
+          <li><b style="color:var(--fg);">Medium-term (2&ndash;4 years)</b> &mdash; weighted exposure 6&ndash;8. Significant knowledge-work component; AI tools will meaningfully change productivity and headcount needs.</li>
+          <li><b style="color:var(--fg);">Longer-term (4&ndash;6 years)</b> &mdash; weighted exposure 4&ndash;6. Mixed workforce with physical and digital components; AI impact is gradual.</li>
+          <li><b style="color:var(--fg);">Low risk (5+ years)</b> &mdash; weighted exposure &lt; 4. Predominantly physical/manual workforce with natural barriers to AI disruption.</li>
+        </ul>
+        <p style="color:var(--fg);font-weight:600;margin-bottom:8px;margin-top:16px;">Limitations</p>
+        <ul style="margin:8px 0 8px 20px;">
+          <li>AI exposure scores are LLM estimates (Gemini Flash via OpenRouter), not peer-reviewed research. They measure potential for digital AI to reshape work, not certainty of job loss.</li>
+          <li>~28% of matrix SOC codes are unmatched due to granularity differences between BLS OOH and the employment matrix. Unmatched occupations are excluded from industry calculations.</li>
+          <li>NAICS industries at 2&ndash;3 digit level are broad aggregates; sub-industries within may vary significantly. Where possible, use the most granular NAICS code available.</li>
+          <li>The model does not account for: firm-specific competitive position, capital structure, regulatory environment, customer concentration, geographic factors, or management quality.</li>
+          <li>LLM narratives may occasionally contain inaccuracies. They are generated, not reviewed. Always cross-reference with primary BLS data.</li>
+        </ul>
+        <p style="margin-top:12px;">Data sourced from <a href="https://www.bls.gov/ooh/" style="color:var(--accent);">BLS Occupational Outlook Handbook</a> and <a href="https://www.bls.gov/emp/tables/industry-occupation-matrix-industry.htm" style="color:var(--accent);">BLS Industry-Occupation Employment Matrix</a>.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="search-container">
+    <input type="text" id="searchInput" placeholder="Search by NAICS code (e.g. 23711) or industry name (e.g. water sewer)..." autocomplete="off">
+    <div class="autocomplete" id="autocomplete"></div>
+  </div>
+
+  <div class="compare-bar" id="compareBar" style="display:none;">
+    <span class="label">Comparing:</span>
+    <div id="compareChips"></div>
+  </div>
+
+  <div id="content">
+    <div class="empty-state" id="emptyState">
+      <h2>Search for an industry</h2>
+      <p>Enter a NAICS code or industry name above to view workforce AI risk metrics.</p>
+    </div>
+  </div>
+</div>
+
+<div id="tmTooltip"></div>
+
+<script>
+
+// ── Data ─────────────────────────────────────────────────────────
+
+let allData = null;
+let industries = [];
+let hierarchy = {};
+let selectedIndustry = null;
+let compareList = []; // pinned industry codes for compare mode
+
+// ── Color scales (reused from index.html) ───────────────────────
+
+function boostContrast(t) {
+  const c = (t - 0.5) * 2;
+  const b = Math.sign(c) * Math.pow(Math.abs(c), 0.55);
+  return b / 2 + 0.5;
+}
+
+function greenRedCSS(t, alpha) {
+  t = boostContrast(Math.max(0, Math.min(1, t)));
+  let r, g, b;
+  if (t < 0.5) {
+    const s = t / 0.5;
+    r = Math.round(30 + s * 200);
+    g = Math.round(180 - s * 20);
+    b = Math.round(40 - s * 20);
+  } else {
+    const s = (t - 0.5) / 0.5;
+    r = Math.round(230 + s * 25);
+    g = Math.round(160 - s * 130);
+    b = Math.round(20 - s * 5);
+  }
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+function exposureColor(v, a) {
+  if (v == null) return `rgba(128,128,128,${a})`;
+  return greenRedCSS(v / 10, a);
+}
+
+function outlookColor(v, a) {
+  if (v == null) return `rgba(128,128,128,${a})`;
+  return greenRedCSS(1 - Math.max(0, Math.min(1, (v + 12) / 24)), a);
+}
+
+function payColor(v, a) {
+  if (v == null) return `rgba(128,128,128,${a})`;
+  const t = 1 - (Math.log(Math.max(25000, Math.min(250000, v))) - Math.log(25000)) / (Math.log(250000) - Math.log(25000));
+  return greenRedCSS(t, a);
+}
+
+const EDU_COLORS = {
+  "No formal educational credential": "#e74c3c",
+  "High school diploma or equivalent": "#e67e22",
+  "Postsecondary nondegree award": "#f1c40f",
+  "Some college, no degree": "#f1c40f",
+  "Associate's degree": "#2ecc71",
+  "Bachelor's degree": "#3498db",
+  "Master's degree": "#9b59b6",
+  "Doctoral or professional degree": "#8e44ad",
+};
+
+// ── Helpers ──────────────────────────────────────────────────────
+
+function formatNumber(n) {
+  if (n == null) return "\u2014";
+  if (n >= 1e6) return (n / 1e6).toFixed(1) + "M";
+  if (n >= 1e3) return Math.round(n / 1e3).toLocaleString() + "K";
+  return Math.round(n).toLocaleString();
+}
+
+function formatPay(n) {
+  return n == null ? "\u2014" : "$" + Math.round(n).toLocaleString();
+}
+
+// ── Squarified treemap layout ───────────────────────────────────
+
+function squarify(items, x, y, w, h) {
+  if (items.length === 0) return [];
+  if (items.length === 1) return [{ ...items[0], rx: x, ry: y, rw: w, rh: h }];
+  const total = items.reduce((s, d) => s + d.value, 0);
+  if (total === 0) return [];
+  const results = [];
+  let remaining = [...items], cx = x, cy = y, cw = w, ch = h;
+  while (remaining.length > 0) {
+    const remTotal = remaining.reduce((s, d) => s + d.value, 0);
+    const vertical = cw >= ch;
+    const side = vertical ? ch : cw;
+    let row = [remaining[0]], rowSum = remaining[0].value;
+    for (let i = 1; i < remaining.length; i++) {
+      const candidate = [...row, remaining[i]];
+      const candidateSum = rowSum + remaining[i].value;
+      if (worstAspect(candidate, candidateSum, side, remTotal, vertical ? cw : ch) <
+          worstAspect(row, rowSum, side, remTotal, vertical ? cw : ch)) {
+        row = candidate; rowSum = candidateSum;
+      } else break;
+    }
+    const rowFraction = rowSum / remTotal;
+    const rowThickness = vertical ? cw * rowFraction : ch * rowFraction;
+    let offset = 0;
+    for (const item of row) {
+      const itemFraction = item.value / rowSum;
+      const itemLength = side * itemFraction;
+      if (vertical) results.push({ ...item, rx: cx, ry: cy + offset, rw: rowThickness, rh: itemLength });
+      else results.push({ ...item, rx: cx + offset, ry: cy, rw: itemLength, rh: rowThickness });
+      offset += itemLength;
+    }
+    if (vertical) { cx += rowThickness; cw -= rowThickness; }
+    else { cy += rowThickness; ch -= rowThickness; }
+    remaining = remaining.slice(row.length);
+  }
+  return results;
+}
+
+function worstAspect(row, rowSum, side, totalArea, availableExtent) {
+  const rowExtent = availableExtent * (rowSum / totalArea);
+  if (rowExtent === 0) return Infinity;
+  let worst = 0;
+  for (const item of row) {
+    const itemLen = side * (item.value / rowSum);
+    if (itemLen === 0) continue;
+    const aspect = Math.max(rowExtent / itemLen, itemLen / rowExtent);
+    if (aspect > worst) worst = aspect;
+  }
+  return worst;
+}
+
+// ── Search ───────────────────────────────────────────────────────
+
+const searchInput = document.getElementById("searchInput");
+const autocompleteEl = document.getElementById("autocomplete");
+let acSelectedIdx = -1;
+
+function searchIndustries(query) {
+  if (!query || query.length < 2) return [];
+  const q = query.toLowerCase();
+  const results = [];
+  for (const ind of industries) {
+    const codeMatch = ind.naics_code.startsWith(q);
+    const titleMatch = ind.naics_title.toLowerCase().includes(q);
+    const words = q.split(/\s+/);
+    const allWordsMatch = words.every(w =>
+      ind.naics_title.toLowerCase().includes(w) || ind.naics_code.includes(w));
+    if (codeMatch || titleMatch || allWordsMatch) {
+      results.push({
+        ...ind,
+        score: codeMatch ? 100 : (titleMatch ? 50 : 25),
+      });
+    }
+    if (results.length >= 20) break;
+  }
+  return results.sort((a, b) => b.score - a.score);
+}
+
+function showAutocomplete(results) {
+  if (results.length === 0) {
+    autocompleteEl.classList.remove("visible");
+    return;
+  }
+  acSelectedIdx = -1;
+  autocompleteEl.innerHTML = results.map((r, i) =>
+    `<div class="ac-item" data-idx="${i}">
+      <span class="ac-title">${escapeHTML(r.naics_title)}</span>
+      <span class="ac-code">${r.naics_code}</span>
+    </div>`
+  ).join("");
+  autocompleteEl.classList.add("visible");
+
+  // Click handlers
+  autocompleteEl.querySelectorAll(".ac-item").forEach(el => {
+    el.addEventListener("click", () => {
+      const idx = parseInt(el.dataset.idx);
+      selectIndustry(results[idx]);
+      autocompleteEl.classList.remove("visible");
+      searchInput.value = results[idx].naics_title;
+    });
+  });
+}
+
+searchInput.addEventListener("focus", () => {
+  searchInput.select();
+});
+
+searchInput.addEventListener("input", () => {
+  const results = searchIndustries(searchInput.value.trim());
+  showAutocomplete(results);
+});
+
+searchInput.addEventListener("keydown", (e) => {
+  const items = autocompleteEl.querySelectorAll(".ac-item");
+  if (e.key === "ArrowDown") {
+    e.preventDefault();
+    acSelectedIdx = Math.min(acSelectedIdx + 1, items.length - 1);
+    items.forEach((el, i) => el.classList.toggle("selected", i === acSelectedIdx));
+  } else if (e.key === "ArrowUp") {
+    e.preventDefault();
+    acSelectedIdx = Math.max(acSelectedIdx - 1, 0);
+    items.forEach((el, i) => el.classList.toggle("selected", i === acSelectedIdx));
+  } else if (e.key === "Enter" && acSelectedIdx >= 0) {
+    e.preventDefault();
+    items[acSelectedIdx].click();
+  } else if (e.key === "Escape") {
+    autocompleteEl.classList.remove("visible");
+  }
+});
+
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".search-container")) {
+    autocompleteEl.classList.remove("visible");
+  }
+  // Close any open info tooltips when clicking outside
+  if (!e.target.closest(".info-tip")) {
+    document.querySelectorAll(".info-tip.active").forEach(el => el.classList.remove("active"));
+  }
+});
+
+function escapeHTML(str) {
+  const div = document.createElement("div");
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// ── NAICS Breadcrumb ─────────────────────────────────────────────
+
+function buildBreadcrumb(code) {
+  const crumbs = [];
+  for (let len = 2; len <= code.length; len++) {
+    const prefix = code.substring(0, len);
+    const ind = industries.find(i => i.naics_code === prefix);
+    if (ind) {
+      crumbs.push({ code: prefix, title: ind.naics_title });
+    }
+  }
+  return crumbs;
+}
+
+// ── Render industry card ─────────────────────────────────────────
+
+function selectIndustry(industry) {
+  selectedIndustry = industry;
+  const emptyEl = document.getElementById("emptyState");
+  if (emptyEl) emptyEl.style.display = "none";
+  renderCards();
+}
+
+function renderCards() {
+  const content = document.getElementById("content");
+  const showing = compareList.length > 0 ? compareList : (selectedIndustry ? [selectedIndustry.naics_code] : []);
+
+  if (showing.length === 0) {
+    content.innerHTML = `<div class="empty-state" id="emptyState"><h2>Search for an industry</h2><p>Enter a NAICS code or industry name above to view workforce AI risk metrics.</p></div>`;
+    return;
+  }
+
+  const isCompare = compareList.length > 1;
+  content.innerHTML = `<div class="cards-container ${isCompare ? 'compare-mode' : ''}">
+    ${showing.map(code => {
+      const ind = industries.find(i => i.naics_code === code);
+      return ind ? renderCard(ind) : '';
+    }).join('')}
+  </div>`;
+
+  // Render treemaps after DOM is ready
+  showing.forEach(code => {
+    const ind = industries.find(i => i.naics_code === code);
+    if (ind) renderTreemap(ind);
+  });
+
+  // Setup table sorting
+  document.querySelectorAll(".occ-table th[data-sort]").forEach(th => {
+    th.addEventListener("click", () => sortTable(th));
+  });
+
+  // Update compare bar
+  updateCompareBar();
+}
+
+function renderCard(ind) {
+  const crumbs = buildBreadcrumb(ind.naics_code);
+  const breadcrumbHTML = crumbs.map((c, i) =>
+    `<span onclick="jumpTo('${c.code}')">${escapeHTML(c.title)}</span>` +
+    (i < crumbs.length - 1 ? '<span class="sep">\u203A</span>' : '')
+  ).join('');
+
+  const qualityClass = ind.data_quality === "direct" ? "direct" :
+    ind.data_quality === "low_confidence" ? "low" : "estimated";
+  const qualityLabel = ind.data_quality === "direct" ? "Direct BLS data" :
+    ind.data_quality === "low_confidence" ? "Low confidence (&lt;5 occupations)" :
+    "Estimated from parent";
+
+  const isPinned = compareList.includes(ind.naics_code);
+
+  // Risk rating badge
+  const riskClass = (ind.risk_rating || "").toLowerCase();
+  const riskBadgeHTML = ind.risk_rating ?
+    `<div class="risk-badge ${riskClass}"><span class="dot"></span>${ind.risk_rating} Risk <span class="info-tip" onclick="event.stopPropagation();this.classList.toggle('active')">i<span class="info-text">Red (score ≥25): High AI disruption risk — significant portion of workforce faces automation pressure.<br>Amber (score 15–24): Moderate risk — mixed workforce with notable AI-exposed segments.<br>Green (score &lt;15): Low risk — workforce is predominantly physical/manual with natural AI barriers.</span></span></div>` : '';
+
+  // Narrative
+  let narrativeHTML = '';
+  if (ind.narrative) {
+    narrativeHTML = `<div class="narrative">
+      <div class="narrative-label">Lending Risk Assessment <span class="info-tip" onclick="this.classList.toggle('active')">i<span class="info-text">An LLM-generated 2–3 sentence assessment of how AI-driven workforce disruption could affect a borrower operating in this sector over a typical 3–7 year loan term. This is not a lending recommendation.</span></span></div>
+      ${escapeHTML(ind.narrative)}
+    </div>`;
+  }
+
+  // Risk factors & mitigants
+  let riskListHTML = '';
+  const factors = ind.risk_factors || [];
+  const mitigants = ind.mitigants || [];
+  if (factors.length > 0 || mitigants.length > 0) {
+    riskListHTML = '<div style="display:flex;flex-wrap:wrap;gap:16px;margin-bottom:20px;">';
+    if (factors.length > 0) {
+      riskListHTML += `<div class="risk-list risks" style="flex:1;min-width:250px;">
+        <div class="risk-list-header risks">\u26A0 Risk Factors <span class="info-tip" onclick="this.classList.toggle('active')">i<span class="info-text">Automatically identified warning signals based on the industry's occupation mix, AI exposure concentration, BLS outlook, and pay structure. These highlight why this sector may face AI-driven disruption.</span></span></div>
+        <ul>${factors.map(f => `<li>${escapeHTML(f)}</li>`).join('')}</ul>
+      </div>`;
+    }
+    if (mitigants.length > 0) {
+      riskListHTML += `<div class="risk-list mitigants" style="flex:1;min-width:250px;">
+        <div class="risk-list-header mitigants">\u2714 Mitigants <span class="info-tip" onclick="this.classList.toggle('active')">i<span class="info-text">Factors that reduce AI disruption risk for borrowers in this sector — such as physical/manual workforce, strong growth outlook, low concentration in vulnerable roles, or diversified occupation mix.</span></span></div>
+        <ul>${mitigants.map(m => `<li>${escapeHTML(m)}</li>`).join('')}</ul>
+      </div>`;
+    }
+    riskListHTML += '</div>';
+  }
+
+  const eduBarHTML = renderEducationBar(ind.education_mix || {});
+  const occTableHTML = renderOccupationTable(ind.top_occupations || [], ind.naics_code);
+
+  return `<div class="industry-card" id="card-${ind.naics_code}">
+    <div class="card-breadcrumb">${breadcrumbHTML}</div>
+    <div class="card-header">
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <span class="card-title">${escapeHTML(ind.naics_title)}</span>
+        ${riskBadgeHTML}
+        <span class="quality-badge ${qualityClass}">${qualityLabel}</span>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button class="pin-btn ${isPinned ? 'pinned' : ''}" onclick="toggleCompare('${ind.naics_code}')">
+          ${isPinned ? 'Unpin' : 'Pin to compare'}
+        </button>
+        <span class="card-naics">${ind.naics_code}</span>
+      </div>
+    </div>
+
+    ${narrativeHTML}
+
+    <div class="risk-details">
+      <div class="risk-detail-card">
+        <div class="risk-detail-label">Disruption Risk Rank <span class="info-tip" onclick="this.classList.toggle('active')">i<span class="info-text">Where this industry ranks among all ${ind.risk_rank_total || 355} NAICS sectors by composite AI disruption risk score. #1 = highest risk. Based on weighted AI exposure, BLS outlook, concentration in high-exposure roles, and breadth of exposure.</span></span></div>
+        <div class="risk-detail-value">#${ind.risk_rank || '\u2014'} <span style="font-size:13px;color:var(--fg2)">/ ${ind.risk_rank_total || 355}</span></div>
+        <div class="risk-detail-sub">across all NAICS sectors</div>
+      </div>
+      <div class="risk-detail-card">
+        <div class="risk-detail-label">High-Exposure Workforce <span class="info-tip" onclick="this.classList.toggle('active')">i<span class="info-text">The percentage of this industry's workforce in occupations scoring 7 or higher out of 10 on AI exposure. These are predominantly digital/knowledge-work roles where AI is rapidly advancing. Higher % = more of the borrower's workforce faces significant AI disruption.</span></span></div>
+        <div class="risk-detail-value" style="color:${ind.pct_high_exposure >= 40 ? '#e74c3c' : ind.pct_high_exposure >= 20 ? '#f1c40f' : '#2ecc71'}">${ind.pct_high_exposure || 0}%</div>
+        <div class="risk-detail-sub">roles scoring 7+ on AI exposure</div>
+      </div>
+      <div class="risk-detail-card">
+        <div class="risk-detail-label">Disruption Timeline <span class="info-tip" onclick="this.classList.toggle('active')">i<span class="info-text">Estimated timeframe for AI to meaningfully impact this industry's workforce. Based on weighted AI exposure: ≥8 = Near-term (1–2 yrs), 6–8 = Medium-term (2–4 yrs), 4–6 = Longer-term (4–6 yrs), &lt;4 = Low risk (5+ yrs). Consider this against your loan term.</span></span></div>
+        <div class="risk-detail-value" style="font-size:16px;">${ind.disruption_timeline || 'Unknown'}</div>
+        <div class="risk-detail-sub">estimated onset of AI impact</div>
+      </div>
+      <div class="risk-detail-card">
+        <div class="risk-detail-label">Avg Pay in Exposed Roles <span class="info-tip" onclick="this.classList.toggle('active')">i<span class="info-text">The average median pay of occupations scoring 7+/10 on AI exposure in this industry. Higher pay = the borrower spends more on roles that AI could automate, meaning greater potential cost savings but also higher disruption to core operations.</span></span></div>
+        <div class="risk-detail-value">${ind.avg_exposed_pay ? formatPay(ind.avg_exposed_pay) : '\u2014'}</div>
+        <div class="risk-detail-sub">labor cost sensitivity</div>
+      </div>
+    </div>
+
+    ${riskListHTML}
+
+    <div class="metrics-row">
+      <div class="metric-card">
+        <div class="metric-label">AI Exposure <span class="info-tip" onclick="this.classList.toggle('active')">i<span class="info-text">Employment-weighted average AI exposure score (0–10) across all mapped occupations in this industry. 0 = no AI impact (physical/manual work), 10 = maximum AI impact (routine digital work). Weighted by how many people do each job, so a large occupation matters more than a small one.</span></span></div>
+        <div class="metric-value" style="color:${exposureColor(ind.weighted_exposure, 1)}">${ind.weighted_exposure != null ? ind.weighted_exposure.toFixed(1) : '\u2014'}<span style="font-size:14px;color:var(--fg2)">/10</span></div>
+        <div class="exposure-bar"><div class="exposure-fill" style="width:${(ind.weighted_exposure || 0) * 10}%;background:${exposureColor(ind.weighted_exposure, 1)}"></div></div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Median Pay <span class="info-tip" onclick="this.classList.toggle('active')">i<span class="info-text">Employment-weighted average of median annual pay across the industry's occupations. Gives a sense of the industry's labour cost structure. Higher pay in AI-exposed roles means greater potential for cost disruption.</span></span></div>
+        <div class="metric-value" style="color:${payColor(ind.weighted_pay, 1)}">${ind.weighted_pay != null ? formatPay(ind.weighted_pay) : '\u2014'}</div>
+        <div class="metric-sub">employment-weighted</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">10-Year Job Growth <span class="info-tip" onclick="this.classList.toggle('active')">i<span class="info-text">BLS-projected percentage change in employment over the next 10 years, weighted by this industry's occupation mix. Positive = growing sector, negative = declining. A declining sector with high AI exposure is a stronger warning signal for lending.</span></span></div>
+        <div class="metric-value" style="color:${outlookColor(ind.weighted_outlook, 1)}">${ind.weighted_outlook != null ? (ind.weighted_outlook > 0 ? '+' : '') + ind.weighted_outlook.toFixed(1) + '%' : '\u2014'}</div>
+        <div class="metric-sub">BLS projected employment change</div>
+      </div>
+    </div>
+
+    <div class="mini-treemap-container">
+      <div class="section-label">Occupation Mix (sized by employment, colored by AI exposure)</div>
+      <div class="mini-treemap" id="treemap-${ind.naics_code}"></div>
+    </div>
+
+    ${eduBarHTML}
+    ${occTableHTML}
+  </div>`;
+}
+
+function renderTreemap(ind) {
+  const container = document.getElementById(`treemap-${ind.naics_code}`);
+  if (!container) return;
+
+  const occs = (ind.top_occupations || []).filter(o => o.employment_share > 0);
+  if (occs.length === 0) {
+    container.innerHTML = '<div style="padding:20px;color:var(--fg2);text-align:center;">No occupation data available</div>';
+    return;
+  }
+
+  const items = occs.map(o => ({
+    ...o,
+    value: o.employment_share,
+  }));
+
+  const w = container.clientWidth;
+  const h = container.clientHeight;
+  const rects = squarify(items, 0, 0, w, h);
+  const GAP = 1;
+
+  container.innerHTML = rects.map(r => {
+    const rx = r.rx + GAP, ry = r.ry + GAP;
+    const rw = r.rw - GAP * 2, rh = r.rh - GAP * 2;
+    if (rw <= 0 || rh <= 0) return '';
+    const color = exposureColor(r.exposure, 0.55);
+    const showTitle = rw > 40 && rh > 16;
+    const showSub = rw > 60 && rh > 28;
+    return `<div class="tm-tile" style="left:${rx}px;top:${ry}px;width:${rw}px;height:${rh}px;background:${color}"
+      data-title="${escapeHTML(r.title)}"
+      data-exposure="${r.exposure != null ? r.exposure + '/10' : 'N/A'}"
+      data-share="${r.employment_share}%"
+      data-pay="${r.pay ? formatPay(r.pay) : 'N/A'}"
+      onmouseenter="showTmTooltip(this,event)" onmouseleave="hideTmTooltip()">
+      ${showTitle ? `<div class="tm-title">${escapeHTML(r.title)}</div>` : ''}
+      ${showSub ? `<div class="tm-sub">${r.employment_share}% \u00b7 ${r.exposure != null ? r.exposure + '/10' : ''}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function renderEducationBar(eduMix) {
+  const entries = Object.entries(eduMix);
+  if (entries.length === 0) return '';
+
+  const barSegments = entries.map(([edu, pct]) => {
+    const color = EDU_COLORS[edu] || "#666";
+    return `<div class="edu-segment" style="width:${pct}%;background:${color}" title="${edu}: ${pct}%"></div>`;
+  }).join('');
+
+  const legendItems = entries.map(([edu, pct]) => {
+    const color = EDU_COLORS[edu] || "#666";
+    const shortEdu = edu.replace("High school diploma or equivalent", "HS diploma")
+      .replace("No formal educational credential", "No formal")
+      .replace("Postsecondary nondegree award", "Postsecondary")
+      .replace("Some college, no degree", "Some college")
+      .replace("Associate's degree", "Associate's")
+      .replace("Bachelor's degree", "Bachelor's")
+      .replace("Master's degree", "Master's")
+      .replace("Doctoral or professional degree", "Doctoral/Prof");
+    return `<span class="edu-legend-item"><span class="edu-swatch" style="background:${color}"></span>${shortEdu} ${pct}%</span>`;
+  }).join('');
+
+  return `<div class="edu-bar-container">
+    <div class="section-label">Education Mix</div>
+    <div class="edu-stacked">${barSegments}</div>
+    <div class="edu-legend">${legendItems}</div>
+  </div>`;
+}
+
+function renderOccupationTable(occs, naicsCode) {
+  if (occs.length === 0) return '';
+
+  const rows = occs.map(o => `<tr>
+    <td>${escapeHTML(o.title)}</td>
+    <td class="num">${o.employment_share}%</td>
+    <td class="num" style="color:${exposureColor(o.exposure, 1)}">${o.exposure != null ? o.exposure : '\u2014'}</td>
+    <td class="num">${o.pay ? formatPay(o.pay) : '\u2014'}</td>
+    <td class="num" style="color:${outlookColor(o.outlook, 1)}">${o.outlook != null ? (o.outlook > 0 ? '+' : '') + o.outlook + '%' : '\u2014'}</td>
+    <td>${o.education || '\u2014'}</td>
+  </tr>`).join('');
+
+  return `<div class="occ-table-container">
+    <div class="section-label">Top Occupations</div>
+    <table class="occ-table" id="table-${naicsCode}">
+      <thead><tr>
+        <th data-sort="title">Occupation</th>
+        <th data-sort="employment_share" class="num">Share</th>
+        <th data-sort="exposure" class="num">AI Exp.</th>
+        <th data-sort="pay" class="num">Pay</th>
+        <th data-sort="outlook" class="num">Outlook</th>
+        <th data-sort="education">Education</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  </div>`;
+}
+
+// ── Table sorting ────────────────────────────────────────────────
+
+function sortTable(th) {
+  const table = th.closest("table");
+  const tbody = table.querySelector("tbody");
+  const rows = Array.from(tbody.querySelectorAll("tr"));
+  const colIdx = Array.from(th.parentNode.children).indexOf(th);
+  const isDesc = th.classList.contains("sorted") && !th.classList.contains("desc");
+
+  // Clear other sort indicators
+  table.querySelectorAll("th").forEach(h => h.classList.remove("sorted", "desc"));
+  th.classList.add("sorted");
+  if (isDesc) th.classList.add("desc");
+
+  rows.sort((a, b) => {
+    let aVal = a.children[colIdx].textContent.trim();
+    let bVal = b.children[colIdx].textContent.trim();
+    // Try numeric parse
+    const aNum = parseFloat(aVal.replace(/[$,%+]/g, ""));
+    const bNum = parseFloat(bVal.replace(/[$,%+]/g, ""));
+    if (!isNaN(aNum) && !isNaN(bNum)) {
+      return isDesc ? aNum - bNum : bNum - aNum;
+    }
+    return isDesc ? bVal.localeCompare(aVal) : aVal.localeCompare(bVal);
+  });
+
+  rows.forEach(r => tbody.appendChild(r));
+}
+
+// ── Compare mode ─────────────────────────────────────────────────
+
+function toggleCompare(code) {
+  const idx = compareList.indexOf(code);
+  if (idx >= 0) {
+    compareList.splice(idx, 1);
+  } else {
+    if (compareList.length >= 3) {
+      compareList.shift(); // Remove oldest
+    }
+    compareList.push(code);
+  }
+  renderCards();
+}
+
+function updateCompareBar() {
+  const bar = document.getElementById("compareBar");
+  const chips = document.getElementById("compareChips");
+  if (compareList.length <= 1) {
+    bar.style.display = "none";
+    return;
+  }
+  bar.style.display = "flex";
+  chips.innerHTML = compareList.map(code => {
+    const ind = industries.find(i => i.naics_code === code);
+    const title = ind ? ind.naics_title : code;
+    return `<div class="compare-chip">
+      <span>${escapeHTML(title)} (${code})</span>
+      <span class="remove" onclick="toggleCompare('${code}')">\u00d7</span>
+    </div>`;
+  }).join('');
+}
+
+// ── Jump to industry ─────────────────────────────────────────────
+
+function jumpTo(code) {
+  const ind = industries.find(i => i.naics_code === code);
+  if (ind) {
+    selectIndustry(ind);
+    searchInput.value = ind.naics_title;
+  }
+}
+
+// ── Treemap tooltip ──────────────────────────────────────────────
+
+function showTmTooltip(el, e) {
+  const tt = document.getElementById("tmTooltip");
+  tt.innerHTML = `<div style="font-weight:600;margin-bottom:4px;">${el.dataset.title}</div>
+    <div>AI Exposure: ${el.dataset.exposure}</div>
+    <div>Employment share: ${el.dataset.share}</div>
+    <div>Pay: ${el.dataset.pay}</div>`;
+  let tx = e.clientX + 12, ty = e.clientY - 8;
+  if (tx + 280 > window.innerWidth) tx = e.clientX - 292;
+  tt.style.left = tx + "px";
+  tt.style.top = ty + "px";
+  tt.classList.add("visible");
+}
+
+function hideTmTooltip() {
+  document.getElementById("tmTooltip").classList.remove("visible");
+}
+
+// ── Load data ────────────────────────────────────────────────────
+
+document.getElementById("content").innerHTML = '<div class="loading">Loading NAICS data...</div>';
+
+fetch("naics_data.json")
+  .then(r => {
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return r.json();
+  })
+  .then(data => {
+    allData = data;
+    industries = data.industries || [];
+    hierarchy = data.hierarchy || {};
+
+    // Populate header stats
+    const red = industries.filter(i => i.risk_rating === "Red").length;
+    const amber = industries.filter(i => i.risk_rating === "Amber").length;
+    const green = industries.filter(i => i.risk_rating === "Green").length;
+
+    document.getElementById("statIndustries").textContent = industries.length;
+    document.getElementById("statOccupations").textContent = data.metadata?.total_occupations_matched || 342;
+
+    document.getElementById("statsRow").innerHTML = `
+      <div class="stat-section">
+        <h3>Risk Distribution across ${industries.length} NAICS Industries</h3>
+        <div class="tier-bar">
+          <div class="tier-row"><div class="tier-color" style="background:#e74c3c"></div><span class="tier-name">Red &mdash; High disruption risk</span><span class="tier-count">${red}</span><span class="tier-pct">${Math.round(red/industries.length*100)}%</span></div>
+          <div class="tier-row"><div class="tier-color" style="background:#f1c40f"></div><span class="tier-name">Amber &mdash; Moderate disruption risk</span><span class="tier-count">${amber}</span><span class="tier-pct">${Math.round(amber/industries.length*100)}%</span></div>
+          <div class="tier-row"><div class="tier-color" style="background:#2ecc71"></div><span class="tier-name">Green &mdash; Low disruption risk</span><span class="tier-count">${green}</span><span class="tier-pct">${Math.round(green/industries.length*100)}%</span></div>
+        </div>
+      </div>
+    `;
+
+    document.getElementById("content").innerHTML = `<div class="empty-state" id="emptyState">
+      <h2>Search for an industry</h2>
+      <p>Enter a NAICS code or industry name above to view workforce AI risk metrics.<br>
+      ${industries.length} industries loaded with ${data.metadata?.total_occupations_matched || 0} occupation mappings.</p>
+    </div>`;
+
+    // Check for NAICS code in URL hash
+    if (window.location.hash) {
+      const code = window.location.hash.substring(1);
+      const ind = industries.find(i => i.naics_code === code);
+      if (ind) {
+        selectIndustry(ind);
+        searchInput.value = ind.naics_title;
+      }
+    }
+  })
+  .catch(err => {
+    document.getElementById("content").innerHTML = `<div class="empty-state">
+      <h2>Could not load data</h2>
+      <p>Make sure naics_data.json exists in the site/ directory.<br>
+      Run: <code>uv run python build_naics_data.py</code></p>
+      <p style="margin-top:8px;font-size:12px;color:#e74c3c;">${escapeHTML(err.message)}</p>
+    </div>`;
+  });
+</script>
+</body>
+</html>
